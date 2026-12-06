@@ -1,11 +1,13 @@
 from __future__ import unicode_literals
 from . import nodes
+from . import _cuda
 from . import _ffmpeg
 from . import _filters
 from . import _probe
 from . import _run
 from . import _view
 from .nodes import *
+from ._cuda import *
 from ._ffmpeg import *
 from ._filters import *
 from ._probe import *
@@ -19,4 +21,5 @@ __all__ = (
     + _run.__all__
     + _view.__all__
     + _filters.__all__
+    + _cuda.__all__
 )

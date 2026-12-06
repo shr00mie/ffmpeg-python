@@ -97,6 +97,23 @@ With additional filtering:
 )
 ```
 
+## [CUDA + NVENC GPU transcode](https://github.com/kkroening/ffmpeg-python/blob/master/examples/cuda_nvenc.py)
+
+Full-GPU pipeline (CUDA decode → `scale_cuda` → NVENC). Requires NVIDIA-enabled FFmpeg:
+
+```python
+(
+    ffmpeg
+    .input_cuda('input.mp4')
+    .scale_cuda(1280, 720)
+    .output_nvenc('output.mp4', preset='p4', cq=23, tune='hq', rc='vbr')
+    .overwrite_output()
+    .run()
+)
+```
+
+Print the assembled argv without running: `python examples/cuda_nvenc.py in.mp4 out.mp4 --print-args`.
+
 ## Audio/video pipeline
 
 <img src="https://raw.githubusercontent.com/kkroening/ffmpeg-python/master/examples/graphs/av-pipeline.png" alt="av-pipeline graph" width="80%" />
