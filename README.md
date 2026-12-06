@@ -35,6 +35,42 @@ import ffmpeg
 )
 ```
 
+### CUDA / NVENC (GPU) quickstart
+
+Everyday NVIDIA GPU pipelines use CUDA decode (NVDEC), CUDA filters, and NVENC encode. `ffmpeg-python` wraps the common pieces in the same fluent style:
+
+```python
+import ffmpeg
+
+(
+    ffmpeg
+    .input_cuda('input.mp4')              # -hwaccel cuda -hwaccel_output_format cuda
+    .scale_cuda(1280, 720)                # keep frames on the GPU
+    .output_nvenc('output.mp4', preset='p5', cq=23, tune='hq')
+    .overwrite_output()
+    .run()
+)
+```
+
+Bridge to CPU filters when needed (`hwdownload` → `format` → CPU filter → `hwupload_cuda`):
+
+```python
+(
+    ffmpeg
+    .input_cuda('input.mp4')
+    .hwdownload()
+    .format('nv12')
+    .drawtext(text='Hello')
+    .hwupload_cuda()
+    .output_nvenc('output.mp4')
+    .run()
+)
+```
+
+Modern NVENC presets are `p1` (fastest) through `p7` (slowest / highest quality); default is `p4`. Legacy aliases such as `slow` / `medium` / `hq` still work but emit `DeprecationWarning`. Prefer `scale_cuda` over the older `scale_npp` path (NPP requires a nonfree build and is no longer the default recommendation).
+
+> **Note**: CUDA/NVENC requires an FFmpeg build with NVIDIA support and a working GPU/driver. The wrapper only assembles the graph/argv — it does not bundle FFmpeg or CUDA.
+
 ## [API reference](https://kkroening.github.io/ffmpeg-python/)
 
 ## Complex filter graphs
@@ -107,11 +143,19 @@ Regardless of how FFmpeg is installed, you can check if your environment path is
 
 ```
 $ ffmpeg
-ffmpeg version 4.2.4-1ubuntu0.1 Copyright (c) 2000-2020 the FFmpeg developers
-  built with gcc 9 (Ubuntu 9.3.0-10ubuntu2)
+ffmpeg version 6.1.1 Copyright (c) 2000-2023 the FFmpeg developers
+  built with gcc 13 (Ubuntu 13.2.0-23ubuntu3)
 ```
 
 > **Note**: The actual version information displayed here may vary from one system to another; but if a message such as `ffmpeg: command not found` appears instead of the version information, FFmpeg is not properly installed.
+
+## Compatibility and deprecations
+
+- **FFmpeg**: Target current FFmpeg 5.x/6.x/7.x-style CLI. Older 3.x/4.x graphs usually still work, but CUDA/NVENC helpers assume modern option names (`p1`–`p7` presets, `hwaccel_output_format`, CUDA filters).
+- **Python 2.7**: Soft-deprecated. The library still imports under 2.7 where CI allows, but new work targets Python 3; expect Python 2 support to be removed in a future major bump.
+- **`overlay(..., rgb=...)`**: Deprecated upstream in FFmpeg — use `format=` instead. Passing `rgb` emits `DeprecationWarning`.
+- **Legacy NVENC presets / RC modes**: `slow`/`medium`/`fast`/`hq`/… and modes such as `vbr_2pass` still parse in many builds but are discouraged; helpers warn and document the modern replacements.
+- **NPP filters (`scale_npp`, …)**: Not wrapped. Prefer `scale_cuda` / `colorspace_cuda` unless you specifically maintain a `--enable-libnpp` build.
 
 ## [Examples](https://github.com/kkroening/ffmpeg-python/tree/master/examples)
 

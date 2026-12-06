@@ -1,5 +1,7 @@
 from __future__ import unicode_literals
 
+import warnings
+
 from .nodes import FilterNode, filter_operator
 from ._utils import escape_chars
 
@@ -148,14 +150,21 @@ def overlay(main_parent_node, overlay_parent_node, eof_action='repeat', **kwargs
 
             Default value is ``yuv420``.
         rgb (deprecated): If set to 1, force the filter to accept inputs in the RGB
-            color space. Default value is 0.  This option is deprecated, use format
-            instead.
+            color space. Default value is 0.  This option is deprecated in FFmpeg;
+            use ``format`` instead. Passing ``rgb`` emits :class:`DeprecationWarning`.
         repeatlast: If set to 1, force the filter to draw the last overlay frame over
             the main input until the end of the stream. A value of 0 disables this
             behavior. Default value is 1.
 
     Official documentation: `overlay <https://ffmpeg.org/ffmpeg-filters.html#overlay-1>`__
     """
+    if 'rgb' in kwargs:
+        warnings.warn(
+            'overlay(rgb=...) is deprecated in FFmpeg; use format= instead '
+            '(e.g. format=\"rgb\").',
+            DeprecationWarning,
+            stacklevel=2,
+        )
     kwargs['eof_action'] = eof_action
     return FilterNode(
         [main_parent_node, overlay_parent_node],
